@@ -11,4 +11,9 @@ A whimsical, top-down environmental puzzle game: Minesweeper-style deduction mee
 - [`DEVLOG.md`](DEVLOG.md): change history, newest first
 
 ## Status
-Pre-production complete. Next: Phase 0 (project setup and first web build).
+Phase 0 (foundations) built; awaiting first test on a real phone.
+
+## Building
+```powershell
+.\tools\build_web.ps1 -Zip   # runs tests, exports build/web, zips for itch.io
+```

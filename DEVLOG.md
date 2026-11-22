@@ -29,6 +29,47 @@ Newest entries first. Each entry records what changed, why, and what's next.
 
 ---
 
+## 2026-11-23 — Phase 0: project foundations
+**Phase:** Phase 0
+**Type:** Code | Build | Test
+
+### Changed
+- Created the Godot 4.7.2 project (`project.godot`):
+  - GDScript only, using the Compatibility renderer on both desktop and mobile.
+  - Base viewport is 720×1280 (portrait-first) with `canvas_items` stretch and `expand` aspect, so any screen shape is filled and nothing is letterboxed.
+  - Orientation follows the device sensor, so the game runs in both portrait and landscape.
+  - ETC2/ASTC texture compression is enabled for mobile.
+- Created the folder layout from `CLAUDE.md`. Empty folders hold a `.gitkeep`.
+- Added a boot scene (`core/main.tscn` + `main.gd`). It is a diagnostic screen showing:
+  - the version, renderer, platform, and screen and game-view sizes;
+  - the last input type, plus a dot at each tap (orange for touch, blue for mouse).
+- Added a headless test runner (`tests/run_tests.gd`) and the Phase 0 checks (`tests/test_project_setup.gd`).
+- Added a Web export preset (`export_presets.cfg`) with threads off.
+- Added `tools/build_web.ps1`, which runs the tests, then exports to `build/web/`. With `-Zip`, it also writes an itch.io zip.
+- Added a placeholder icon (`icon.svg`).
+
+### Why
+- **Threads off:** a threaded web build needs the host to send COOP/COEP headers. A non-threaded build runs on any static host, including itch.io, with no setup. Our game logic is light, so threads give no benefit.
+- **Home-made test runner:** about 60 lines with no addon to install or learn. We can move to GUT or gdUnit4 if the tests outgrow it.
+- **Diagnostic boot screen:** the Phase 0 criterion is "an empty scene loads on a phone". Showing the screen size and the touch/mouse path also checks orientation handling and input early, before Milestone 1 builds the unified input layer.
+- **Emulated mouse clicks:** `emulate_mouse_from_touch` stays on (Godot's default). The boot screen ignores the emulated mouse click so that one tap counts once. Milestone 1 will design the real input layer.
+
+### GDD sections affected
+- None.
+
+### Tested
+- Headless tests: 5 tests, 20 checks, all pass.
+- Web export succeeds. The `.wasm` is about 39.5 MB uncompressed; hosts normally serve it gzipped.
+- The build was served locally and loaded in a desktop browser at desktop and 375×812 phone sizes. Click input registered, and the console showed no errors.
+- **Not yet tested on a real phone** (this needs hosting; see below).
+
+### Open questions / next
+- **Hosting:** the README says itch.io. The developer needs to create the itch.io project, then upload `build/everything-explodes-web.zip`, or set up `butler` for scripted uploads.
+- Then test on a real Android phone (and iOS Safari if possible): the boot screen should load, rotate, and show orange dots on tap.
+- Next: Milestone 1, once Phase 0 passes on a phone.
+
+---
+
 ## 2026-11-22 — Flagging confirmed
 **Phase:** Pre-production
 **Type:** Design
