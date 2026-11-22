@@ -1,0 +1,8 @@
+# Normalise line endings so Godot files diff cleanly on any OS
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ogg binary
+*.wav binary
+*.mp3 binary
+*.ttf binary

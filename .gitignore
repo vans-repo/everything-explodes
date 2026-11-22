@@ -1,0 +1,18 @@
+# Godot 4 generated folders and files
+.godot/
+.import/
+*.translation
+export_presets.cfg.bak
+
+# Export output (builds are uploaded to itch.io, not committed)
+build/
+exports/
+*.pck
+*.wasm
+*.zip
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+*.tmp
