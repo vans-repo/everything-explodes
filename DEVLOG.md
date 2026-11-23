@@ -29,6 +29,56 @@ Newest entries first. Each entry records what changed, why, and what's next.
 
 ---
 
+## 2026-11-23 — Flagging, and phone-loading diagnostics
+**Phase:** Milestone 1 (addition) / Phase 0 follow-up
+**Type:** Code | Test | Build
+
+### Changed
+- **Developer confirmed** all seven Milestone 1 implementation choices (corner rule, halfway cell entry, tap-while-walking only stops, 1.5× visited preference, 4 cells/s, 1.5 s intro, own-cell tap clears preview).
+- **Flagging** (GDD §3.1), brought forward from the MVP list at the developer's request:
+  - **Input** (`pointer_input.gd`): holding a press still for 0.45 s requests a flag, and it fires while the finger is still down. The release afterwards is not a tap. A long press with the mouse works too, and right-click is the desktop shortcut. Moving the finger cancels the long press. Press duration now uses frame time, so tests can simulate it exactly.
+  - **Pathfinder:** flagged cells are solid, like furniture, so routes never cross them. A second furniture-only grid answers "would a route exist without flags?". A route may start from a flagged cell the player is standing on.
+  - **Game rules** (`game.gd`):
+    - Flags toggle on any floor cell, but not on furniture, and a new flag can't go on the cell you stand on (removing one is fine).
+    - A long press while walking stops the character, like a tap.
+    - An open preview is recomputed when a flag changes.
+    - Routing to a flagged cell, or when every route crosses a flag, shows a message and a red cross.
+    - Stepping onto an adjacent flagged cell is still allowed.
+    - Flags clear when the room loads or restarts.
+  - **Board:** red pennant marker.
+- **Web loading diagnostics** (`tools/web_diagnostics.html`, injected into `index.html` by `build_web.ps1`):
+  - Shows any JS error on screen.
+  - If the game is still loading after 20 s, it also shows the download progress, user agent, device memory, WebGL2/WebAssembly support and secure-context status.
+  - Temporary: remove before release.
+- Tests: new `test_flags.gd`. In total, 28 tests and 117 checks.
+
+### Why
+- **Phone diagnostics:** on the developer's phone, the Phase 0 build never got past the Godot logo. Godot's own loading screen only reports errors it catches itself, so a stalled download or a mobile-only crash shows nothing. The overlay turns the next phone test into data.
+- **Flags as solid cells:** routes also won't cut diagonally past a flag's corner. This is the cautious reading of "never routes through a flagged cell". Step mode ignores flags, so the player is never trapped.
+- **Long press fires while still held:** the flag appears under the finger, which tells the player they can let go.
+
+### GDD sections affected
+- None. Flagging behaviour follows §3.1. The implementation choices below await confirmation.
+
+### Tested
+- Headless: 28 tests, 117 checks, all pass. They cover:
+  - long press vs tap, drag cancelling, and right-click;
+  - pathfinder avoidance, a flag blocking the only route, and routing from a flag;
+  - every game rule above on the real scene, including clearing on restart.
+- Browser at 375×812: right-click flags drawn correctly, the preview detoured around two flags, no context menu, no console errors.
+- **Not tested:** a real long press on a touch screen, or any real phone.
+
+### Open questions / next
+- Upload the new build and open it on the phone. If it sticks on the logo again, screenshot the black diagnostics box after 20 s. Also: which phone and browser, and where is the build hosted?
+- Please confirm or change these flag choices:
+  1. Routes won't pass diagonally by a flag's corner.
+  2. A long press while walking stops the character.
+  3. You can't place a new flag on your own cell.
+  4. Long press time is 0.45 s.
+- Next: the greybox fun test.
+
+---
+
 ## 2026-11-23 — Milestone 1: movement prototype
 **Phase:** Milestone 1
 **Type:** Code | Test | Build

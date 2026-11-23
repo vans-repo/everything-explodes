@@ -8,15 +8,21 @@
 #   * Tap a different cell                 -> replace the preview.
 #   * Tap anything while walking           -> stop.
 #   * Tap furniture or an unreachable cell -> brief red cross, nothing else.
-#   It also records visited ("proven safe") cells and feeds them to the
-#   pathfinder and the board view.
+#   And flagging (GDD §3.1):
+#   * Long-press (touch) or right-click (desktop) a cell -> flag / unflag it.
+#   * Routes never cross a flag. If the only route does, a message says so.
+#   * Stepping onto a flagged neighbour is still allowed (on purpose).
+#   * Flags reveal nothing, and are cleared when the room (re)starts.
+#   It also records visited ("proven safe") cells and feeds them, and the
+#   flags, to the pathfinder and the board view. Both are player knowledge
+#   only (CLAUDE.md rule 2).
 #
 # HOW IT FITS (the scene tree in core/game.tscn)
 #   Game (this script)
 #     Board         BoardView     draws the grid and preview
 #     Character     GridCharacter walks; emits cell_entered
 #     Camera        GameCamera    follow / overview
-#     PointerInput  PointerInput  touch+mouse -> tapped / zoom signals
+#     PointerInput  PointerInput  touch+mouse -> tap / flag / zoom signals
 #     HUD           CanvasLayer   buttons and messages, drawn above the world
 #   This script is the only one that knows about all the others. They talk
 #   to it through signals, and it calls their methods. That keeps each of
@@ -49,6 +55,7 @@ const TOAST_SECONDS := 2.0
 
 var level: GridLevel
 var visited := {}   # cell -> true; the player's "proven safe" cells
+var flags := {}     # cell -> true; cells the player suspects
 var _pathfinder := Pathfinder.new()
 var _room_index := 0
 var _preview_target := Vector2i(-1, -1)
@@ -59,6 +66,7 @@ var _toast_tween: Tween
 func _ready() -> void:
 	# Connecting signals: "when X happens, call this function".
 	_input.tapped.connect(_on_tapped)
+	_input.flag_requested.connect(_on_flag_requested)
 	_input.zoom_out_requested.connect(func(): _camera.set_mode(GameCamera.Mode.OVERVIEW))
 	_input.zoom_in_requested.connect(func(): _camera.set_mode(GameCamera.Mode.FOLLOW))
 	_camera.mode_changed.connect(func(_mode): _refresh_hud())
@@ -78,22 +86,31 @@ func load_room(index: int) -> void:
 		return
 	_pathfinder.setup(level)
 	visited.clear()
+	flags.clear()
 	_clear_preview()
 	_character.place_at(level.start)
 	_mark_visited(level.start)
-	_board.show_level(level, visited)
+	_board.show_level(level, visited, flags)
 	_camera.start_level(_character, Rect2(Vector2.ZERO, level.pixel_size()))
 	_show_toast(data.level_name)
 
 
 func _on_tapped(screen_pos: Vector2) -> void:
+	handle_cell_tap(_screen_to_cell(screen_pos))
+
+
+func _on_flag_requested(screen_pos: Vector2) -> void:
+	handle_flag_request(_screen_to_cell(screen_pos))
+
+
+func _screen_to_cell(screen_pos: Vector2) -> Vector2i:
 	var world_pos := get_canvas_transform().affine_inverse() * screen_pos
-	handle_cell_tap(GridLevel.world_to_cell(world_pos))
+	return GridLevel.world_to_cell(world_pos)
 
 
 ## The movement rules of GDD §3.1. Returns what happened, for tests:
 ## "intro_skipped", "stopped", "ignored", "blocked", "step", "confirm",
-## "preview" or "unreachable".
+## "preview", "flagged_target", "blocked_by_flag" or "unreachable".
 func handle_cell_tap(cell: Vector2i) -> String:
 	if _camera.in_intro:
 		_camera.skip_intro()
@@ -118,10 +135,50 @@ func handle_cell_tap(cell: Vector2i) -> String:
 		_clear_preview()
 		_character.follow_path(route)
 		return "confirm"
+	return _preview_route_to(cell)
+
+
+## Flag or unflag a cell (GDD §3.1). Returns what happened, for tests:
+## "intro_skipped", "flagged", "unflagged" or "ignored".
+func handle_flag_request(cell: Vector2i) -> String:
+	if _camera.in_intro:
+		_camera.skip_intro()
+		return "intro_skipped"
+	# Like a tap, a long press while walking stops the character first.
+	if _character.is_moving():
+		_character.stop()
+	if level.is_blocked(cell):
+		return "ignored"   # furniture or outside the room
+	var outcome: String
+	if flags.has(cell):
+		flags.erase(cell)
+		outcome = "unflagged"
+	elif cell == _character.cell:
+		return "ignored"   # you're standing on it: nothing to suspect
+	else:
+		flags[cell] = true
+		outcome = "flagged"
+	_pathfinder.set_flagged(cell, flags.has(cell))
+	# A shown preview may now cross a flag (or have a better route): redo it.
+	if not _preview_path.is_empty():
+		_preview_route_to(_preview_target)
+	_board.queue_redraw()
+	return outcome
+
+
+## Show the route preview to a distant cell, or explain why there isn't one.
+func _preview_route_to(cell: Vector2i) -> String:
+	_clear_preview()
+	if flags.has(cell):
+		_board.flash_blocked(cell)
+		_show_toast("That square is flagged. Remove the flag to route there.")
+		return "flagged_target"
 	var path := _pathfinder.find_path(_character.cell, cell)
 	if path.is_empty():
-		_clear_preview()
 		_board.flash_blocked(cell)
+		if _pathfinder.reachable_ignoring_flags(_character.cell, cell):
+			_show_toast("The only route crosses a flag. Step past it yourself, or remove the flag.")
+			return "blocked_by_flag"
 		return "unreachable"
 	path.remove_at(0)   # find_path includes the cell we're standing on
 	_preview_target = cell

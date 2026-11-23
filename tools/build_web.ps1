@@ -38,6 +38,16 @@ New-Item -ItemType Directory -Force (Join-Path $root "build\web") | Out-Null
 & $Godot --headless --path $root --export-release "Web" "build/web/index.html"
 if ($LASTEXITCODE -ne 0) { throw "Export failed." }
 
+# Temporary phone-testing aid: inject tools/web_diagnostics.html into the
+# page's <head>, so a stuck load or JS error shows a message on screen.
+# Remove this step before release.
+$indexPath = Join-Path $root "build\web\index.html"
+$diagnostics = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot "web_diagnostics.html"))
+$page = [System.IO.File]::ReadAllText($indexPath)
+$page = $page.Replace("</head>", $diagnostics + "</head>")
+[System.IO.File]::WriteAllText($indexPath, $page, (New-Object System.Text.UTF8Encoding($false)))
+Write-Host "== Injected loading diagnostics"
+
 if ($Zip) {
     $zipPath = Join-Path $root "build\everything-explodes-web.zip"
     Compress-Archive -Path (Join-Path $root "build\web\*") -DestinationPath $zipPath -Force

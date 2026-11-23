@@ -2,8 +2,8 @@
 #
 # WHAT THIS DOES
 #   Paints, in plain shapes: the floor, furniture, start and exit, cells the
-#   player has visited, the route preview (GDD §3.1), and a short red cross
-#   when a tapped cell can't be reached.
+#   player has visited, the player's flags, the route preview (GDD §3.1),
+#   and a short red cross when a tapped cell can't be reached.
 #
 # ROUTE PREVIEW COLOURS
 #   * Cells on the route the player has NOT visited are tinted amber
@@ -37,9 +37,12 @@ const PREVIEW_PROVEN := Color(0.4, 0.8, 0.45, 0.4)
 const PREVIEW_LINE := Color(0.25, 0.2, 0.15, 0.8)
 const BLOCKED_FLASH := Color(0.85, 0.15, 0.1)
 const FLASH_SECONDS := 0.5
+const FLAG_POLE := Color(0.25, 0.2, 0.15)
+const FLAG_CLOTH := Color(0.9, 0.2, 0.15)
 
 var level: GridLevel
 var visited := {}   # shared with game.gd: cell -> true
+var flags := {}     # shared with game.gd: cell -> true
 
 var _preview_from := Vector2i.ZERO
 var _preview_path: Array[Vector2i] = []
@@ -47,9 +50,10 @@ var _flash_cell := Vector2i.ZERO
 var _flash_left := 0.0
 
 
-func show_level(new_level: GridLevel, visited_cells: Dictionary) -> void:
+func show_level(new_level: GridLevel, visited_cells: Dictionary, flagged_cells: Dictionary) -> void:
 	level = new_level
 	visited = visited_cells
+	flags = flagged_cells
 	_preview_path.clear()
 	_flash_left = 0.0
 	queue_redraw()
@@ -99,6 +103,8 @@ func _draw() -> void:
 	_draw_cell_marker(level.start, START_COLOUR, "")
 	_draw_cell_marker(level.exit, EXIT_COLOUR, "EXIT")
 	_draw_preview()
+	for cell in flags:
+		_draw_flag(cell)
 
 	if _flash_left > 0.0:
 		var c := BLOCKED_FLASH
@@ -117,6 +123,18 @@ func _draw_cell_marker(cell: Vector2i, colour: Color, label: String) -> void:
 		var font := ThemeDB.fallback_font
 		draw_string(font, Vector2(rect.position.x, rect.get_center().y + 7), label,
 				HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 18, Color.WHITE)
+
+
+## A little pennant, drawn on top of everything else in the cell.
+func _draw_flag(cell: Vector2i) -> void:
+	var s := GridLevel.CELL_SIZE
+	var base := Vector2(cell) * s + Vector2(s * 0.38, s * 0.82)
+	var top := base - Vector2(0, s * 0.62)
+	draw_line(base, top, FLAG_POLE, 4.0)
+	draw_colored_polygon(PackedVector2Array([
+		top, top + Vector2(s * 0.34, s * 0.13), top + Vector2(0, s * 0.26),
+	]), FLAG_CLOTH)
+	draw_circle(base, 4.0, FLAG_POLE)
 
 
 func _draw_preview() -> void:
