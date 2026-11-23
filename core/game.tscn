@@ -1,0 +1,86 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/game.gd" id="1_game"]
+[ext_resource type="Script" path="res://core/board_view.gd" id="2_board"]
+[ext_resource type="Script" path="res://actors/character.gd" id="3_character"]
+[ext_resource type="Script" path="res://core/game_camera.gd" id="4_camera"]
+[ext_resource type="Script" path="res://core/pointer_input.gd" id="5_input"]
+
+[node name="Game" type="Node2D"]
+script = ExtResource("1_game")
+
+[node name="Board" type="Node2D" parent="."]
+script = ExtResource("2_board")
+
+[node name="Character" type="Node2D" parent="."]
+script = ExtResource("3_character")
+
+[node name="Camera" type="Camera2D" parent="."]
+position_smoothing_enabled = true
+position_smoothing_speed = 6.0
+script = ExtResource("4_camera")
+
+[node name="PointerInput" type="Node" parent="."]
+script = ExtResource("5_input")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="TopBar" type="HBoxContainer" parent="HUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -376.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 88.0
+grow_horizontal = 0
+alignment = 2
+theme_override_constants/separation = 12
+
+[node name="OverviewButton" type="Button" parent="HUD/TopBar"]
+custom_minimum_size = Vector2(170, 72)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 26
+text = "Overview"
+
+[node name="NextRoomButton" type="Button" parent="HUD/TopBar"]
+custom_minimum_size = Vector2(170, 72)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 26
+text = "Next room"
+
+[node name="Toast" type="Label" parent="HUD"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -150.0
+offset_right = -16.0
+offset_bottom = -80.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.15, 0.12, 0.1, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Version" type="Label" parent="HUD"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -48.0
+offset_right = 216.0
+offset_bottom = -16.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.3, 0.25, 0.2, 0.7)
+theme_override_font_sizes/font_size = 20
+text = "v"

@@ -29,6 +29,85 @@ Newest entries first. Each entry records what changed, why, and what's next.
 
 ---
 
+## 2026-11-23 — Milestone 1: movement prototype
+**Phase:** Milestone 1
+**Type:** Code | Test | Build
+
+### Changed
+- **Phase 0 gate skipped by the developer:** the Phase 0 build did not run on the developer's phone. They chose to continue anyway. The cause has not been investigated yet (no error details so far).
+- **Level data** (`levels/level_data.gd`, `levels/rooms/*.tres`):
+  - A `LevelData` Resource with a text layout: `.` floor, `#` furniture, `S` start, `E` exit.
+  - Two test rooms: A (7×10) and B (14×20).
+- **Grid** (`core/grid_level.gd`): parses and validates layouts, converts between cells and world positions, and provides the Chebyshev distance.
+- **Pathfinder** (`core/pathfinder.gd`):
+  - Uses `AStarGrid2D` with diagonal moves, but never cuts a furniture corner.
+  - Unvisited cells cost 1.5× as much as visited ones, so routes prefer proven ground.
+  - Step mode uses the same corner rule.
+- **Character** (`actors/character.gd`):
+  - Moves smoothly at 4 cells/s.
+  - Its logical cell changes halfway through each step, and that moment emits `cell_entered`.
+  - `stop()` always ends on the logical cell: the character turns back if it was less than halfway, otherwise it finishes the step.
+- **Input** (`core/pointer_input.gd`):
+  - One layer handles both touch and mouse.
+  - A tap is a press under 0.45 s that moves less than 24 units.
+  - Long presses are ignored for now; they are reserved for flagging.
+  - Pinching or the mouse wheel zooms out to the overview or back in.
+- **Camera** (`core/game_camera.gd`):
+  - Follows the character with about 7 cells across the short side.
+  - Overview fits the whole level.
+  - Each level starts with a 1.5 s overview intro, which a tap skips.
+  - The zoom is recomputed when the screen rotates.
+- **Board view** (`core/board_view.gd`):
+  - Greybox drawing of the floor, furniture, start, exit and visited tint.
+  - Route preview: unvisited cells are amber, visited cells green, with a line and a ring on the destination.
+  - A red cross appears on refused taps.
+- **Game scene** (`core/game.tscn` + `game.gd`):
+  - Applies the tap rules of GDD §3.1.
+  - HUD with Overview/Follow and Next room buttons, a message line and the version number.
+  - Replaces the Phase 0 boot screen.
+- **Base viewport is now 720×720 (was 720×1280).** On desktop the window still opens at 720×1280 (override).
+- The test runner now finds every `tests/test_*.gd` file automatically. New suites: `test_grid_and_paths.gd`, `test_movement.gd`.
+- Version 0.1.0.
+
+### Why
+- **Square base viewport:** Godot's `expand` mode scales the UI by whichever side is relatively smaller. With a portrait base, landscape UI shrank to about 30% and the buttons became untappable. A square base scales by the short side in both orientations.
+- **Cell entry at halfway:** a cell is entered when the character's centre crosses into it. This is the natural reading of "triggers fire when the character enters a cell" (CLAUDE.md rule 1).
+- **No corner cutting:** the character would visually clip through furniture otherwise. Step mode and route mode share the rule, so they never disagree.
+- **Tapping while walking only stops:** GDD §3.1 says "tapping anywhere stops", so that tap is not also treated as a new destination.
+
+### GDD sections affected
+- None. The choices above are implementation details awaiting the developer's confirmation (see below).
+
+### Tested
+- Headless: 21 tests, 90 checks, all pass. They cover:
+  - layout parsing and rejection of bad layouts;
+  - furniture and corner avoidance, and the visited-cell preference;
+  - every room being reachable from start to exit;
+  - cell entry order, the halfway switch, and both stop cases;
+  - the tap and pinch rules, and the zoom maths in both orientations;
+  - the intro timer;
+  - the full GDD §3.1 tap sequence on the real scene.
+- Web build checked in a desktop browser at 375×812 (portrait) and 812×375 (landscape):
+  - stepping, preview, confirm, walking, follow camera and visited tint all work;
+  - rotation, the overview button and Next room work;
+  - no console errors.
+- **Not tested on a real phone,** and real multi-touch pinch is untested.
+
+### Open questions / next
+- **Phone failure:** what did the phone show (blank page, error text, endless loading)? Which phone, browser and hosting (itch.io or other) did you use? Mobile-first is the target, so this blocks judging "feels responsive on phone".
+- Please confirm or change these implementation choices:
+  1. No diagonal moves around furniture corners.
+  2. A cell counts as entered at the halfway point of a step.
+  3. A tap while walking only stops the character.
+  4. Visited-route preference 1.5×.
+  5. Walking speed 4 cells/s.
+  6. Overview intro 1.5 s.
+  7. Tapping your own cell clears the preview.
+- Flagging (long-press / right-click) is in the MVP but not in Milestone 1's list. Proposal: add it in the greybox fun test, since deduction needs it.
+- Next: the greybox fun test (floor numbers, beep, danger meter on 3–5 handmade rooms).
+
+---
+
 ## 2026-11-23 — Phase 0: project foundations
 **Phase:** Phase 0
 **Type:** Code | Build | Test

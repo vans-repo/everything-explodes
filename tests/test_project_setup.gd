@@ -24,6 +24,11 @@ func test_supports_both_orientations(t) -> void:
 			"handheld orientation must follow the sensor")
 	t.check(ProjectSettings.get_setting("display/window/stretch/aspect") == "expand",
 			"stretch aspect must be 'expand' so any screen shape is filled")
+	# A square base size makes UI scale by the screen's short side in BOTH
+	# orientations. A portrait base (e.g. 720x1280) made landscape UI tiny.
+	t.check(ProjectSettings.get_setting("display/window/size/viewport_width")
+			== ProjectSettings.get_setting("display/window/size/viewport_height"),
+			"base viewport must be square so UI scales the same in both orientations")
 
 
 func test_no_csharp(t) -> void:
@@ -43,14 +48,13 @@ func test_main_scene_loads_and_runs(t) -> void:
 		return
 	var scene := packed.instantiate()
 	t.root.add_child(scene)
-	# Wait one frame so _ready() has run and the info label is filled in.
+	# Wait one frame so _ready() has run and the first room is loaded.
 	await t.process_frame
-	var info: Label = scene.get_node_or_null("Center/Stack/Info")
-	t.check(info != null, "main scene has its Info label")
-	if info:
-		t.check(info.text.contains("Renderer: gl_compatibility"),
-				"info label reports the renderer (got: %s)" % info.text)
+	for node_path in ["Board", "Character", "Camera", "PointerInput", "HUD"]:
+		t.check(scene.get_node_or_null(node_path) != null, "game scene has %s" % node_path)
+	t.check(scene.level != null and scene.level.errors.is_empty(), "first room loaded")
 	scene.queue_free()
+	await t.process_frame
 
 
 func test_folder_layout_exists(t) -> void:

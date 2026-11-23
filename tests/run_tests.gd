@@ -15,14 +15,10 @@
 #   `-s script` tells Godot to run this script *instead of* the main scene.
 #   The script must extend SceneTree: the object that owns the whole node
 #   tree and the main loop. _initialize() is called once at startup.
-#   Every test file in TEST_FILES is a script with functions named test_*.
+#   Every tests/test_*.gd file is a script with functions named test_*.
 #   Each test function receives this runner `t` and calls t.check(...).
 
 extends SceneTree
-
-const TEST_FILES := [
-	"res://tests/test_project_setup.gd",
-]
 
 var _failures := 0
 var _checks := 0
@@ -35,8 +31,18 @@ func _initialize() -> void:
 	_run_all.call_deferred()
 
 
+## Every tests/test_*.gd file is a suite; new files are picked up automatically.
+func _find_test_files() -> PackedStringArray:
+	var found := PackedStringArray()
+	for file in DirAccess.get_files_at("res://tests"):
+		if file.begins_with("test_") and file.ends_with(".gd"):
+			found.append("res://tests/" + file)
+	found.sort()
+	return found
+
+
 func _run_all() -> void:
-	for path in TEST_FILES:
+	for path in _find_test_files():
 		var suite = load(path).new()
 		for method in suite.get_method_list():
 			var name: String = method.name

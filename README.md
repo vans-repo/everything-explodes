@@ -11,7 +11,7 @@ A whimsical, top-down environmental puzzle game: Minesweeper-style deduction mee
 - [`DEVLOG.md`](DEVLOG.md): change history, newest first
 
 ## Status
-Phase 0 (foundations) built; awaiting first test on a real phone.
+Milestone 1 (movement prototype) built. Phase 0 phone check failed and is unresolved (see DEVLOG).
 
 ## Building
 ```powershell
