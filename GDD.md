@@ -1,10 +1,10 @@
 # EVERYTHING EXPLODES!
 ## Game Design Document (GDD)
-**Version:** 1.1  
-**Document status:** Development specification — updated after design review (22 Nov 2026)  
+**Version:** 1.2  
+**Document status:** Development specification — updated after design review (22 Nov 2026); greybox decisions added (29 Nov 2026)  
 **Purpose:** Primary design and implementation reference for Claude Code  
 **Engine:** Godot 4 (GDScript), web export, mobile-first and responsive  
-**Change history:** See `DEVLOG.md`. Sections changed in v1.1 are marked **[v1.1]**.
+**Change history:** See `DEVLOG.md`. Sections changed in v1.1 are marked **[v1.1]**, and in v1.2 **[v1.2]**.
 
 ---
 
@@ -983,6 +983,9 @@ Build a small grid-based environment with:
 - 3–5 handmade rooms with placeholder art.
 - Floor numbers, beep and danger meter only. Damage can be a simple "hit" counter.
 - Tune detection radius, number readability and the auto-pause rule.
+- **[v1.2] Greybox decisions:**
+  - A triggered hazard **stays active**: stepping on it again is another hit, and floor numbers keep counting it. Whether this carries into Milestone 3 (damage and explosions) is still to be decided.
+  - Both danger meter candidates (screen-edge vignette and a ring around the character) are built and switchable, so the developer can choose the form (§17 item 16) after playing.
 
 **Gate:** Is cautious play interesting, or does creeping forward solve everything? Do not proceed to Milestone 2 until this is answered and any changes are recorded.
 

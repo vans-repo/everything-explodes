@@ -1,4 +1,4 @@
-# game.gd — the Milestone 1 game scene: ties the movement systems together.
+# game.gd — the game scene: ties movement, detection and the HUD together.
 #
 # WHAT THIS DOES
 #   Loads a test room and turns taps into movement, following GDD §3.1:
@@ -17,12 +17,25 @@
 #   flags, to the pathfinder and the board view. Both are player knowledge
 #   only (CLAUDE.md rule 2).
 #
+# GREYBOX DETECTION RULES (GDD §7, greybox fun test in §16)
+#   When the character ENTERS a cell (rule 1):
+#   * Hazard there -> a "hit": the hit counter rises, a blast shows, the
+#     character stops, and the cell is flagged for the player (they now
+#     know). The hazard stays active, so stepping on it again is another hit.
+#   * Otherwise -> the cell is visited and gets a chalk floor number.
+#   * The danger tier (beep + meter) is recalculated. If it ROSE while
+#     walking a route, the character auto-pauses so the player can re-plan.
+#
 # HOW IT FITS (the scene tree in core/game.tscn)
 #   Game (this script)
 #     Board         BoardView     draws the grid and preview
 #     Character     GridCharacter walks; emits cell_entered
 #     Camera        GameCamera    follow / overview
 #     PointerInput  PointerInput  touch+mouse -> tap / flag / zoom signals
+#     DangerPulse   DangerPulse   one heartbeat for beep + meter (rule 5)
+#     BeepPlayer    BeepPlayer    the beep
+#     DangerRing    DangerRing    meter form B, around the character
+#     DangerMeter   DangerMeter   flashes the vignette or the ring
 #     HUD           CanvasLayer   buttons and messages, drawn above the world
 #   This script is the only one that knows about all the others. They talk
 #   to it through signals, and it calls their methods. That keeps each of
@@ -36,11 +49,13 @@
 
 extends Node2D
 
-## The rooms to cycle through with the "Next room" button.
-## Milestone 1 test rooms; the real level list comes later.
+## The rooms to cycle through with the "Next room" button: the greybox
+## fun-test rooms. The real, ordered level list comes later.
 const ROOMS := [
-	"res://levels/rooms/m1_room_a.tres",
-	"res://levels/rooms/m1_room_b.tres",
+	"res://levels/rooms/greybox_1.tres",
+	"res://levels/rooms/greybox_2.tres",
+	"res://levels/rooms/greybox_3.tres",
+	"res://levels/rooms/greybox_4.tres",
 ]
 const TOAST_SECONDS := 2.0
 
@@ -48,14 +63,27 @@ const TOAST_SECONDS := 2.0
 @onready var _character: GridCharacter = $Character
 @onready var _camera: GameCamera = $Camera
 @onready var _input: PointerInput = $PointerInput
-@onready var _overview_button: Button = $HUD/TopBar/OverviewButton
-@onready var _next_room_button: Button = $HUD/TopBar/NextRoomButton
+@onready var _pulse: DangerPulse = $DangerPulse
+@onready var _beep: BeepPlayer = $BeepPlayer
+@onready var _ring: DangerRing = $DangerRing
+@onready var _meter: DangerMeter = $DangerMeter
+@onready var _overview_button: Button = $HUD/Buttons/Row1/OverviewButton
+@onready var _next_room_button: Button = $HUD/Buttons/Row1/NextRoomButton
+@onready var _meter_button: Button = $HUD/Buttons/Row2/MeterButton
+@onready var _sound_button: Button = $HUD/Buttons/Row2/SoundButton
+@onready var _restart_button: Button = $HUD/Buttons/Row2/RestartButton
+@onready var _hits_label: Label = $HUD/Hits
 @onready var _toast: Label = $HUD/Toast
 @onready var _version: Label = $HUD/Version
 
 var level: GridLevel
 var visited := {}   # cell -> true; the player's "proven safe" cells
 var flags := {}     # cell -> true; cells the player suspects
+var chalk := {}     # cell -> floor number shown on the floor
+var hit_cells := {} # cell -> true; where the player has been hit
+var hits := 0       # greybox stand-in for damage (GDD §16)
+var danger_tier := 0
+var _level_data: LevelData
 var _pathfinder := Pathfinder.new()
 var _room_index := 0
 var _preview_target := Vector2i(-1, -1)
@@ -71,27 +99,50 @@ func _ready() -> void:
 	_input.zoom_in_requested.connect(func(): _camera.set_mode(GameCamera.Mode.FOLLOW))
 	_camera.mode_changed.connect(func(_mode): _refresh_hud())
 	_character.cell_entered.connect(_on_cell_entered)
+	# One pulse drives both the beep and the meter, so they always match.
+	_pulse.pulsed.connect(_beep.play_tier)
+	_pulse.pulsed.connect(_meter.flash)
+	_ring.target = _character
+	_meter.form_changed.connect(func(_form): _refresh_hud())
 	_overview_button.pressed.connect(_camera.toggle_overview)
 	_next_room_button.pressed.connect(func(): load_room(_room_index + 1))
+	_meter_button.pressed.connect(_meter.toggle_form)
+	_sound_button.pressed.connect(_toggle_sound)
+	_restart_button.pressed.connect(func(): load_level_data(_level_data))
 	_version.text = "v%s" % ProjectSettings.get_setting("application/config/version")
 	load_room(0)
 
 
 func load_room(index: int) -> void:
 	_room_index = index % ROOMS.size()
-	var data: LevelData = load(ROOMS[_room_index])
-	level = GridLevel.from_data(data)
-	if not level.errors.is_empty():
-		push_error("Room %s is invalid: %s" % [ROOMS[_room_index], ", ".join(level.errors)])
+	load_level_data(load(ROOMS[_room_index]))
+
+
+## Start (or restart) a level from its data. Everything the player learned
+## (visited cells, numbers, flags, hits) is reset; the layout never changes
+## (CLAUDE.md rule 6).
+func load_level_data(data: LevelData) -> void:
+	var new_level := GridLevel.from_data(data)
+	if not new_level.errors.is_empty():
+		push_error("Level %s is invalid: %s" % [data.level_name, ", ".join(new_level.errors)])
 		return
+	_level_data = data
+	level = new_level
 	_pathfinder.setup(level)
 	visited.clear()
 	flags.clear()
+	chalk.clear()
+	hit_cells.clear()
+	hits = 0
+	danger_tier = 0
+	_pulse.set_tier(0)
+	_meter.clear()
 	_clear_preview()
 	_character.place_at(level.start)
-	_mark_visited(level.start)
-	_board.show_level(level, visited, flags)
+	_board.show_level(level, visited, flags, chalk, hit_cells)
+	_update_cell_knowledge(level.start)
 	_camera.start_level(_character, Rect2(Vector2.ZERO, level.pixel_size()))
+	_refresh_hud()
 	_show_toast(data.level_name)
 
 
@@ -188,10 +239,43 @@ func _preview_route_to(cell: Vector2i) -> String:
 
 
 func _on_cell_entered(cell: Vector2i) -> void:
-	_mark_visited(cell)
-	# Later milestones hook in here: floor numbers, beep, hazards, auto-pause.
-	if cell == level.exit:
-		_show_toast("You reached the exit!")
+	var was_on_route := _character.remaining_steps() > 0
+	var previous_tier := danger_tier
+	var hit := _update_cell_knowledge(cell)
+	if hit:
+		_character.stop()
+		_show_toast("BOOM! Hit %d" % hits)
+	elif danger_tier > previous_tier and was_on_route:
+		# GDD §3.1/§7.1: a new warning tier pauses route movement.
+		_character.stop()
+		_show_toast("Danger rising: paused")
+	elif cell == level.exit:
+		_show_toast("You reached the exit! (%d hit%s)" % [hits, "" if hits == 1 else "s"])
+
+
+## Apply what the player learns on entering `cell`: a hit, or a visited
+## cell with its chalk number. Then update the danger tier. Returns true on a hit.
+func _update_cell_knowledge(cell: Vector2i) -> bool:
+	var hit := level.hazards.has(cell)
+	if hit:
+		hits += 1
+		hit_cells[cell] = true
+		_board.show_blast(cell)
+		if not flags.has(cell):
+			# The player now knows; flag it so routes avoid it. This is
+			# player knowledge (learned the hard way), so rule 2 holds.
+			flags[cell] = true
+			_pathfinder.set_flagged(cell, true)
+		_refresh_hud()
+	else:
+		_mark_visited(cell)
+		chalk[cell] = Detection.floor_number(level, cell)
+	danger_tier = Detection.danger_tier(level, cell)
+	_pulse.set_tier(danger_tier)
+	if danger_tier == 0:
+		_meter.clear()
+	_board.queue_redraw()
+	return hit
 
 
 func _mark_visited(cell: Vector2i) -> void:
@@ -208,6 +292,15 @@ func _clear_preview() -> void:
 
 func _refresh_hud() -> void:
 	_overview_button.text = "Follow" if _camera.mode == GameCamera.Mode.OVERVIEW else "Overview"
+	_meter_button.text = "Meter: Edge" if _meter.form == DangerMeter.Form.EDGE else "Meter: Ring"
+	_sound_button.text = "Sound: Off" if AudioServer.is_bus_mute(0) else "Sound: On"
+	_hits_label.text = "Hits: %d" % hits
+
+
+func _toggle_sound() -> void:
+	# Bus 0 is the "Master" audio bus: everything the game plays goes through it.
+	AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
+	_refresh_hud()
 
 
 func _show_toast(message: String) -> void:

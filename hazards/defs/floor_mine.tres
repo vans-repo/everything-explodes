@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="HazardDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://hazards/hazard_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "floor_mine"
+display_name = "Floor mine"
+symbol = "m"
+hidden = true
+detection_range = 3
+damage = 2

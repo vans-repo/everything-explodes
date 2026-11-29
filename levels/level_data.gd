@@ -16,7 +16,8 @@
 #     #  furniture / wall (blocks movement)
 #     S  start (exactly one)
 #     E  exit  (exactly one)
-#   Hazards and floor objects will add more symbols in later milestones.
+#     m  floor mine (hidden hazard; walkable floor)
+#   Hazard symbols come from the HazardDefinition files (hazards/defs/).
 #
 # `class_name` registers a global type name, so other scripts can write
 # `LevelData` as a type and the editor offers it in "New Resource".

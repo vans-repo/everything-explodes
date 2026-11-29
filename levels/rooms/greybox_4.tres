@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="LevelData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://levels/level_data.gd" id="1_level"]
+
+[resource]
+script = ExtResource("1_level")
+level_name = "Greybox 4: Two doors (10×14)"
+layout = PackedStringArray("S...#.....", ".m..#..m..", "....#.....", ".......m..", "#####.####", "..m.......", "......m...", ".m........", "####.#####", "...m......", ".......m..", "..m...m...", ".........m", "E.........")

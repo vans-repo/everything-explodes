@@ -101,7 +101,7 @@ func test_game_flag_rules(t) -> void:
 	var game = load("res://core/game.tscn").instantiate()
 	t.root.add_child(game)
 	await t.process_frame
-	game.load_room(0)   # Test room A
+	game.load_level_data(load("res://levels/rooms/m1_room_a.tres"))   # no hazards
 	var character: GridCharacter = game.get_node("Character")
 	game.handle_cell_tap(Vector2i(0, 0))   # skip the intro
 	t.check(game.handle_flag_request(Vector2i(1, 2)) == "ignored", "can't flag furniture")
@@ -128,7 +128,7 @@ func test_game_flag_rules(t) -> void:
 	t.check(game.handle_cell_tap(Vector2i(4, 4)) == "preview", "routes can start from the flag you stand on")
 
 	# Flags clear when the room restarts.
-	game.load_room(0)
+	game.load_level_data(load("res://levels/rooms/m1_room_a.tres"))
 	t.check(game.flags.is_empty(), "flags cleared on restart")
 	game.queue_free()
 	await t.process_frame

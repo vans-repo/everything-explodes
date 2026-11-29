@@ -83,3 +83,14 @@ func test_every_room_is_valid_and_solvable(t) -> void:
 		var pf := Pathfinder.new()
 		pf.setup(level)
 		t.check(not pf.find_path(level.start, level.exit).is_empty(), "%s: exit reachable" % file)
+		t.check(not level.hazards.has(level.start) and not level.hazards.has(level.exit),
+				"%s: start and exit are hazard-free" % file)
+		# A route that never touches a hazard must exist. This is a design
+		# check with full knowledge, NOT gameplay: in play the pathfinder
+		# never sees hazards. Flags are used here to mark them solid.
+		var safe := Pathfinder.new()
+		safe.setup(level)
+		for hazard_cell in level.hazards:
+			safe.set_flagged(hazard_cell, true)
+		t.check(not safe.find_path(level.start, level.exit).is_empty(),
+				"%s: a hazard-free route to the exit exists" % file)

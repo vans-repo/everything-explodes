@@ -104,7 +104,7 @@ func test_tap_rules_in_game_scene(t) -> void:
 	var game = load("res://core/game.tscn").instantiate()
 	t.root.add_child(game)
 	await t.process_frame
-	game.load_room(0)   # Test room A; start at (0,0)
+	game.load_level_data(load("res://levels/rooms/m1_room_a.tres"))   # no hazards; start (0,0)
 	var character: GridCharacter = game.get_node("Character")
 	t.check(game.handle_cell_tap(Vector2i(6, 9)) == "intro_skipped", "first tap skips the overview intro")
 	t.check(game.handle_cell_tap(Vector2i(1, 2)) == "blocked", "furniture tap is refused")

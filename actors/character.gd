@@ -97,6 +97,11 @@ func is_moving() -> bool:
 	return _moving
 
 
+## Cells still queued after the current step. 0 during a single step.
+func remaining_steps() -> int:
+	return _queue.size()
+
+
 ## Move forward by `delta` seconds of walking.
 func advance(delta: float) -> void:
 	if not _moving:

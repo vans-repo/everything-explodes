@@ -1,16 +1,36 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://core/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://core/board_view.gd" id="2_board"]
 [ext_resource type="Script" path="res://actors/character.gd" id="3_character"]
 [ext_resource type="Script" path="res://core/game_camera.gd" id="4_camera"]
 [ext_resource type="Script" path="res://core/pointer_input.gd" id="5_input"]
+[ext_resource type="Script" path="res://detection/danger_pulse.gd" id="6_pulse"]
+[ext_resource type="Script" path="res://audio/beep_player.gd" id="7_beep"]
+[ext_resource type="Script" path="res://detection/danger_ring.gd" id="8_ring"]
+[ext_resource type="Script" path="res://detection/danger_meter.gd" id="9_meter"]
+[ext_resource type="Resource" path="res://detection/default_detection.tres" id="10_settings"]
+
+[sub_resource type="Gradient" id="Gradient_vignette"]
+offsets = PackedFloat32Array(0.55, 1)
+colors = PackedColorArray(0.9, 0.05, 0.05, 0, 0.9, 0.05, 0.05, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_vignette"]
+gradient = SubResource("Gradient_vignette")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [node name="Game" type="Node2D"]
 script = ExtResource("1_game")
 
 [node name="Board" type="Node2D" parent="."]
 script = ExtResource("2_board")
+
+[node name="DangerRing" type="Node2D" parent="."]
+script = ExtResource("8_ring")
 
 [node name="Character" type="Node2D" parent="."]
 script = ExtResource("3_character")
@@ -23,33 +43,103 @@ script = ExtResource("4_camera")
 [node name="PointerInput" type="Node" parent="."]
 script = ExtResource("5_input")
 
+[node name="DangerPulse" type="Node" parent="."]
+script = ExtResource("6_pulse")
+settings = ExtResource("10_settings")
+
+[node name="BeepPlayer" type="AudioStreamPlayer" parent="."]
+script = ExtResource("7_beep")
+settings = ExtResource("10_settings")
+
+[node name="DangerMeter" type="Node" parent="." node_paths=PackedStringArray("edge", "ring")]
+script = ExtResource("9_meter")
+settings = ExtResource("10_settings")
+edge = NodePath("../HUD/Vignette")
+ring = NodePath("../DangerRing")
+
 [node name="HUD" type="CanvasLayer" parent="."]
 
-[node name="TopBar" type="HBoxContainer" parent="HUD"]
+[node name="Vignette" type="TextureRect" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_vignette")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Buttons" type="VBoxContainer" parent="HUD"]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -376.0
+offset_left = -556.0
 offset_top = 16.0
 offset_right = -16.0
-offset_bottom = 88.0
+offset_bottom = 172.0
 grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Row1" type="HBoxContainer" parent="HUD/Buttons"]
+layout_mode = 2
+mouse_filter = 2
 alignment = 2
 theme_override_constants/separation = 12
 
-[node name="OverviewButton" type="Button" parent="HUD/TopBar"]
-custom_minimum_size = Vector2(170, 72)
+[node name="OverviewButton" type="Button" parent="HUD/Buttons/Row1"]
+custom_minimum_size = Vector2(172, 72)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 26
 text = "Overview"
 
-[node name="NextRoomButton" type="Button" parent="HUD/TopBar"]
-custom_minimum_size = Vector2(170, 72)
+[node name="NextRoomButton" type="Button" parent="HUD/Buttons/Row1"]
+custom_minimum_size = Vector2(172, 72)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 26
 text = "Next room"
+
+[node name="Row2" type="HBoxContainer" parent="HUD/Buttons"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+theme_override_constants/separation = 12
+
+[node name="MeterButton" type="Button" parent="HUD/Buttons/Row2"]
+custom_minimum_size = Vector2(172, 72)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+text = "Meter: Edge"
+
+[node name="SoundButton" type="Button" parent="HUD/Buttons/Row2"]
+custom_minimum_size = Vector2(172, 72)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+text = "Sound: On"
+
+[node name="RestartButton" type="Button" parent="HUD/Buttons/Row2"]
+custom_minimum_size = Vector2(172, 72)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+text = "Restart"
+
+[node name="Hits" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 24.0
+offset_right = 200.0
+offset_bottom = 72.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.2, 0.15, 0.1, 1)
+theme_override_colors/font_outline_color = Color(1, 1, 1, 0.8)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 32
+text = "Hits: 0"
 
 [node name="Toast" type="Label" parent="HUD"]
 anchors_preset = 12

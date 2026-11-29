@@ -18,6 +18,10 @@
 #   * Vector2i is an integer 2D vector, ideal for cell coordinates.
 #   * Anything outside the grid counts as blocked, so layouts don't need
 #     border walls.
+#   * Hazards (e.g. "m" = floor mine) are looked up in HazardCatalog. A
+#     hazard cell is still walkable floor (CLAUDE.md rule 3). Only the
+#     detection and game-rule code may read `hazards`: the pathfinder must
+#     never see it (rule 2).
 
 class_name GridLevel
 extends RefCounted
@@ -30,6 +34,8 @@ var start := Vector2i(-1, -1)
 var exit := Vector2i(-1, -1)
 ## Problems found while parsing. Empty means the layout is well-formed.
 var errors := PackedStringArray()
+## Hidden truth: cell -> HazardDefinition. NOT player knowledge.
+var hazards := {}
 
 # Set of blocked cells. A Dictionary used as a set: key = cell, value = true.
 var _blocked := {}
@@ -39,7 +45,10 @@ static func from_data(data: LevelData) -> GridLevel:
 	return from_rows(data.layout)
 
 
-static func from_rows(rows: PackedStringArray) -> GridLevel:
+## `catalog` maps layout symbols to HazardDefinitions; defaults to all known hazards.
+static func from_rows(rows: PackedStringArray, catalog: Dictionary = {}) -> GridLevel:
+	if catalog.is_empty():
+		catalog = HazardCatalog.by_symbol()
 	var level := GridLevel.new()
 	if rows.is_empty():
 		level.errors.append("layout is empty")
@@ -65,7 +74,10 @@ static func from_rows(rows: PackedStringArray) -> GridLevel:
 					level.exit = cell
 					exits += 1
 				_:
-					level.errors.append("unknown symbol '%s' at %s" % [row[x], cell])
+					if catalog.has(row[x]):
+						level.hazards[cell] = catalog[row[x]]
+					else:
+						level.errors.append("unknown symbol '%s' at %s" % [row[x], cell])
 	if starts != 1:
 		level.errors.append("expected exactly one start (S), found %d" % starts)
 	if exits != 1:

@@ -29,6 +29,75 @@ Newest entries first. Each entry records what changed, why, and what's next.
 
 ---
 
+## 2026-11-29 — Greybox fun test build
+**Phase:** Greybox fun test
+**Type:** Design | Code | Test | Build
+
+### Changed
+- **Process:** the developer chose to postpone the real-phone test (Phase 0 / Milestone 1) and continue. It is still owed.
+- **Developer decisions:**
+  - Flagging choices confirmed: no diagonal past a flag's corner; a long press while walking stops the character; no new flag on your own cell; 0.45 s long press.
+  - Triggered hazards stay active (recorded in GDD §16).
+  - Build both danger meter forms, switchable (GDD §17 item 16 stays open until the developer chooses).
+- **Hazards as data:**
+  - `HazardDefinition` Resource (`hazards/hazard_definition.gd`) and `floor_mine.tres`. The floor mine is hidden, with detection range 3 and damage 2 (damage is unused until Milestone 3).
+  - `HazardCatalog` maps layout symbols to definitions; `m` = floor mine.
+  - `GridLevel.hazards` holds the hidden truth. The pathfinder never reads it.
+- **Detection** (`detection/detection.gd`):
+  - `floor_number`: Minesweeper count of the 8 neighbours, ignoring walls.
+  - `danger_tier`: from the nearest hazard within its range, using Chebyshev distance and ignoring walls. Tier 1 is at the edge of range; tier 3 is adjacent or on top.
+- **One pulse for beep and meter** (`detection/danger_pulse.gd`):
+  - Pulses immediately when the tier changes, then at the tier's interval. The beep and the meter both listen to it, so they cannot differ (rule 5).
+  - Tuning (intervals, pitches, volumes, meter strength) lives in `detection/default_detection.tres`.
+- **Beep** (`audio/beep_player.gd`): an 880 Hz sine beep generated in code (no audio asset). Pitch and volume rise with the tier.
+- **Danger meter** (`detection/danger_meter.gd`, `danger_ring.gd`): form EDGE is a red radial vignette; form RING is a red ring around the character. Both are non-directional.
+- **Game rules** (`game.gd`):
+  - Entering a cell either registers a hit, or marks the cell visited and chalks its number.
+  - A hit stops the character, shows a placeholder blast and a scorch mark, and auto-flags the cell. A hit cell is never "visited".
+  - When the tier rises during a route, the character auto-pauses ("Danger rising: paused").
+  - Restart resets everything the player learned.
+- **Board:** chalk numbers in Minesweeper colours with a white outline; 0 is blank.
+- **HUD:** hit counter, plus Meter, Sound and Restart buttons on a second row.
+- **Rooms:** four greybox rooms (7×10, 7×10, 10×14, 10×14). The Milestone 1 rooms stay as fixtures for movement tests.
+- **Tests:** new `test_detection.gd`. The room validation now also requires a mine-free route from start to exit, and hazard-free start and exit squares. Version 0.2.0.
+
+### Why
+- **One shared pulse:** the simplest way to guarantee the audio and visual cues are equivalent.
+- **Auto-flagging hit cells:** after a hit, the player knows the hazard is there. Without the flag, route mode would walk them back over it. This is player knowledge, so rule 2 holds. The player can remove the flag.
+- **A route paused by a rise stops on the cell where the tier rose**, because the check runs on cell entry. A single step simply arrives, with no pause message.
+
+### GDD sections affected
+- Header (v1.2), §16 Greybox Fun Test.
+
+### Tested
+- Headless: 37 tests, 171 checks, all pass. They cover:
+  - floor numbers, tiers, walls ignored, Chebyshev diagonals, nearest-hazard;
+  - pulse timing;
+  - the pathfinder walking straight over an unknown mine (rule 2);
+  - hits: auto-flag, no chalk, the mine staying active, restart;
+  - auto-pause at each tier rise;
+  - every room having a mine-free route.
+- Browser at 375×812:
+  - HUD fits, and the vignette pulses at the start square of room 1 (tier 1);
+  - a confirmed route auto-paused where danger rose to tier 2;
+  - no console errors.
+- **Not tested:** hearing the beep (sound can't be checked here), the ring form in play, and anything on a real phone.
+
+### Open questions / next
+- Play the four rooms and answer the gate question: is cautious play interesting, or does creeping forward solve everything?
+- Please choose:
+  1. The danger meter form (edge or ring).
+  2. Whether the detection range of 3 feels right.
+  3. Whether the beep timing, pitch and volume feel right (`default_detection.tres`).
+  4. Whether chalk numbers are readable on a phone.
+- Please confirm:
+  1. Hit cells are auto-flagged.
+  2. 0 is shown blank.
+  3. Auto-pause applies only to routes.
+- The real-phone test is still owed.
+
+---
+
 ## 2026-11-29 — Laptop load failure: serving the web build
 **Phase:** Phase 0 follow-up
 **Type:** Build
