@@ -1,0 +1,66 @@
+# web.yml — GitHub Actions: test and build the game on every push.
+#
+# GitHub Actions runs this on a fresh Linux machine in GitHub's cloud each
+# time anything is pushed, whether from the laptop or from a Claude Code
+# cloud session. So every change gets the same checks, wherever it was made.
+#
+# Steps: install Godot (tools/setup_linux.sh), run the headless tests, export
+# the web build, inject the loading diagnostics (same as build_web.ps1), and
+# attach the result to the run as a downloadable zip ("artifact").
+#
+# Not done here yet: publishing the build to a playable URL. That needs a
+# hosting decision (see DEVLOG, cloud workflow entry).
+
+name: Test and build web
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:   # adds a "Run workflow" button on GitHub
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Cache the Godot download between runs: the templates are large.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/godot
+            ~/.local/share/godot/export_templates
+          key: godot-4.7.2-web
+
+      - name: Install Godot and web templates
+        run: |
+          bash tools/setup_linux.sh --templates
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Import assets
+        run: godot --headless --path . --import
+
+      - name: Run tests
+        run: godot --headless --path . -s res://tests/run_tests.gd
+
+      - name: Export web build
+        run: |
+          mkdir -p build/web
+          godot --headless --path . --export-release "Web" build/web/index.html
+          test -f build/web/index.wasm || test -f build/web/index.pck
+
+      - name: Inject loading diagnostics
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          page = Path("build/web/index.html")
+          diag = Path("tools/web_diagnostics.html").read_text(encoding="utf-8")
+          html = page.read_text(encoding="utf-8")
+          page.write_text(html.replace("</head>", diag + "</head>"), encoding="utf-8")
+          EOF
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: everything-explodes-web
+          path: build/web
+          retention-days: 14

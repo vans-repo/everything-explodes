@@ -29,6 +29,35 @@ Newest entries first. Each entry records what changed, why, and what's next.
 
 ---
 
+## 2026-11-29 — Cloud workflow: work away from the laptop
+**Phase:** Tooling (between greybox build and greybox playtest)
+**Type:** Build
+
+### Changed
+- `tools/setup_linux.sh`: installs Godot 4.7.2 for Linux into `~/.local/godot`, puts `godot` on the PATH, and with `--templates` adds only the web export templates. It is safe to run again. It is meant as the setup script for a Claude Code cloud environment, and the CI workflow uses it too.
+- `.github/workflows/web.yml`: GitHub Actions. On every push to any branch, it installs Godot, runs the headless tests, exports the web build, injects the loading diagnostics and attaches the build to the run as a downloadable zip.
+- README: a "Working from anywhere" section.
+
+### Why
+- The developer wants to keep working when away from the laptop. The GitHub repo is the shared source of truth. Cloud sessions push branches, and the laptop pulls them, so nothing is tied to one machine.
+- With CI, a change made in the cloud gets the same tests and build as one made on the laptop.
+
+### GDD sections affected
+- none
+
+### Tested
+- Download URLs for the Linux editor and templates checked (HTTP 200). The template folder name matches the Windows install (`4.7.2.stable`).
+- The script and workflow could not run on the Windows laptop (no WSL). The first GitHub Actions run is the real test.
+
+### Open questions / next
+- **Hosting decision:** the repo is private, so free GitHub Pages isn't available. Options:
+  - itch.io, with a restricted page, via a deploy key stored as a repo secret.
+  - Make the repo public and use Pages.
+  - Keep downloading the zip from each run.
+- A hosted HTTPS URL would also make the overdue phone test easy.
+
+---
+
 ## 2026-11-29 — Greybox fun test build
 **Phase:** Greybox fun test
 **Type:** Design | Code | Test | Build
