@@ -29,6 +29,34 @@ Newest entries first. Each entry records what changed, why, and what's next.
 
 ---
 
+## 2026-11-29 — Laptop load failure: serving the web build
+**Phase:** Phase 0 follow-up
+**Type:** Build
+
+### Changed
+- Added `tools/serve_web.ps1`. It serves `build/web` over http on port 8000. With `-Lan`, it also prints the laptop's address so a phone on the same Wi-Fi can open the build.
+- The diagnostics overlay now detects a page opened as a file (`file://`) and says how to serve it instead.
+- Added a README section: "Playing the web build locally".
+
+### Why
+- The developer reported the build also failed to run on their laptop. The same build runs when served over http. The most likely cause is opening `index.html` directly as a file: browsers block a `file://` page from fetching the `.wasm`/`.pck` files beside it, so Godot hangs on its logo with no message.
+- **Confirmed:** the developer had opened the laptop build by double-clicking `index.html`.
+- This may also explain the earlier phone failure, depending on how that build was opened.
+
+### GDD sections affected
+- None.
+
+### Tested
+- Rebuilt: all tests pass (117 checks).
+- `serve_web.ps1` started the server, and the game loaded and ran at http://localhost:8000 with no console errors.
+- The `file://` case could not be reproduced faithfully: the in-app browser shows local files as static snapshots.
+
+### Open questions / next
+- Retest on the laptop with `serve_web.ps1`.
+- Retest on the phone via `serve_web.ps1 -Lan` or itch.io. A phone can't open the build as a local file either, so it must be served.
+
+---
+
 ## 2026-11-23 — Flagging, and phone-loading diagnostics
 **Phase:** Milestone 1 (addition) / Phase 0 follow-up
 **Type:** Code | Test | Build

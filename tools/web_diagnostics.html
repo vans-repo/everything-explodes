@@ -13,6 +13,15 @@
     }
     box.textContent += line + '\n';
   }
+  // The commonest failure: double-clicking index.html. Browsers block a
+  // file:// page from loading the engine files next to it, so Godot hangs.
+  if (location.protocol === 'file:') {
+    window.addEventListener('DOMContentLoaded', function () {
+      show('This page was opened as a file, so the browser blocks the game from loading.');
+      show('It must be served over http. In the project folder, run:  .\\tools\\serve_web.ps1');
+      show('then open http://localhost:8000');
+    });
+  }
   window.addEventListener('error', function (e) {
     show('ERROR: ' + (e.message || e) + (e.filename ? ' @ ' + e.filename + ':' + e.lineno : ''));
   });
